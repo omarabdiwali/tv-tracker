@@ -72,11 +72,12 @@ const getEpisodesAndImage = async (showId: string) => {
   return fetch(url).then(res => res.json()).then(data => {
     if (!isNaN(parseInt(data.status))) return { success: false };
     const status = data.status;
+    const title = data.title;
     const image = data.image?.original || data.image?.medium || DEFAULT_IMG;
     const imageSmall = data.image?.medium;
     const lastEpisode = parseEpisodeInfo(data._embedded?.previousepisode);
     const nextEpisode = parseEpisodeInfo(data._embedded?.nextepisode);
-    return { success: true, status, lastEpisode, nextEpisode, image, imageSmall };
+    return { success: true, status, title, lastEpisode, nextEpisode, image, imageSmall };
   })
 }
 
@@ -203,8 +204,9 @@ const addCategory = async (userId: string, shows: IShow[], userShows: ObjType) =
       }
 
       if (fetchInfo) {
-        const { success, status, lastEpisode, nextEpisode, image, imageSmall } = await getEpisodesAndImage(show.id);
+        const { success, status, title, lastEpisode, nextEpisode, image, imageSmall } = await getEpisodesAndImage(show.id);
         if (success) {
+          show.title = title ? title : show.title;
           show.nextEpisode = nextEpisode ? nextEpisode : null;
           show.lastEpisode = lastEpisode ? lastEpisode : null;
           show.status = status || show.status;
@@ -214,6 +216,7 @@ const addCategory = async (userId: string, shows: IShow[], userShows: ObjType) =
           
           const update = {
             $set: {
+              title: show.title,
               nextEpisode: show.nextEpisode,
               lastEpisode: show.lastEpisode,
               status: show.status,

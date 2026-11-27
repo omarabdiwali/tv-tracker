@@ -3,6 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useSnackbar } from 'notistack';
 import { requireAdmin } from '@/utils/requireAuth';
+import { IoCloseOutline } from 'react-icons/io5';
 
 export const getServerSideProps = requireAdmin;
 
@@ -165,7 +166,7 @@ const EditModal = ({
       <div className="flex max-h-[95vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-neutral-900 text-white shadow-2xl sm:rounded-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold">Edit {item.type}</h2>
+            <h2 className="truncate text-lg font-semibold capitalize">Edit {item.type}</h2>
             <p className="truncate text-xs opacity-60">
               ID {item.id} ·{' '}
               <Link href={`/${item.type}/${item.id}`} className="capitalize underline opacity-80 hover:opacity-100" target="_blank">
@@ -174,7 +175,7 @@ const EditModal = ({
             </p>
           </div>
           <button onClick={onClose} disabled={busy} className="enabled:cursor-pointer rounded p-1 opacity-70 hover:bg-white/10 hover:opacity-100" aria-label="Close">
-            ✕
+            <IoCloseOutline size={28} />
           </button>
         </div>
 
@@ -252,7 +253,7 @@ const EditModal = ({
               </button>
             </div>
           ) : (
-            <button onClick={() => setConfirmDelete(true)} disabled={busy} className="enabled:cursor-pointer rounded-md px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 disabled:opacity-40">
+            <button onClick={() => setConfirmDelete(true)} disabled={busy} className="enabled:cursor-pointer rounded-md px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 disabled:opacity-40 capitalize">
               Delete {item.type}
             </button>
           )}
@@ -338,14 +339,16 @@ const ItemCard = ({
       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2 pt-8 text-xs font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
         Edit details
       </span>
-      <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-xs capitalize text-white">{item.type}</span>
     </button>
 
     <div className="flex flex-1 flex-col p-3">
       <Link href={`/${item.type}/${item.id}`} title={item.title} target="_blank" className="truncate font-medium hover:underline">
         {item.title}
       </Link>
-      <p className="mt-0.5 text-xs opacity-60">{formatDate(item.releaseDate)}</p>
+      <div className="mt-0.5 flex items-center justify-between gap-2">
+        <p className="text-xs opacity-60">{formatDate(item.releaseDate)}</p>
+        <span className="rounded bg-white/10 px-2 py-0.5 text-xs capitalize">{item.type}</span>
+      </div>
 
       {tab === 'missing' ? (
         <QuickImdb item={item} onSaved={onSaved} onError={onError} />
@@ -394,7 +397,7 @@ const AdminPage = () => {
       setMissingLoading(true);
       setMissingFailed(false);
       try {
-        const params = new URLSearchParams({ type: 'missingImdbs', limit: '48', kind });
+        const params = new URLSearchParams({ type: 'missingImdbs', limit: '50', kind });
         if (cursorParam) params.append('cursor', cursorParam);
         const res = await fetch(`/api/admin/items?${params}`);
         if (!res.ok) throw new Error('Failed to load items');
@@ -433,7 +436,7 @@ const AdminPage = () => {
     setSearching(true);
     const t = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ type: 'search', q, kind, limit: '48' });
+        const params = new URLSearchParams({ type: 'search', q, kind, limit: '50' });
         const res = await fetch(`/api/admin/items?${params}`);
         if (!res.ok) throw new Error('Search failed');
         const data = await res.json();
@@ -488,7 +491,7 @@ const AdminPage = () => {
   return (
     <>
       <Head>
-        <title>Admin</title>
+        <title>Admin Panel | TV Tracker</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
@@ -503,7 +506,7 @@ const AdminPage = () => {
                 )}
               </button>
               <button className={tabClass('search')} onClick={() => setTab('search')}>
-                Search &amp; edit
+                Search &amp; Edit
               </button>
             </div>
 

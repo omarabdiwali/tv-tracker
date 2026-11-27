@@ -1,4 +1,3 @@
-import sanitizeHtml from 'sanitize-html';
 import Image from 'next/image';
 import Link from 'next/link';
 import StarRating from './StarRating';
@@ -9,6 +8,7 @@ import { useState, useCallback, memo, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useSnackbar } from 'notistack';
 import { formatNumberOfVotes, DEFAULT_IMG } from '@/utils/util';
+import { sanitizeHtml } from '@/utils/sanitize';
 
 import { FaImdb, FaStar } from 'react-icons/fa';
 import { HiOutlineStatusOnline } from 'react-icons/hi';

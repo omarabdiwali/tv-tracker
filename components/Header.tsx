@@ -74,7 +74,7 @@ export function Header() {
             <IoIosFilm size={20} />
           </NavItem>
           {isAdmin && (
-            <NavItem href="/admin" title="Admin" active={page == '/admin'} onClick={eraseSearch}>
+            <NavItem href="/admin" title="Admin Panel" active={page == '/admin'} onClick={eraseSearch}>
               <IoIosSettings size={20} />
             </NavItem>
           )}
