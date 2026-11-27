@@ -11,7 +11,7 @@ export default function App({ Component, pageProps }: AppProps) {
 
   return (
     <SnackbarProvider anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} maxSnack={3}>
-      <SessionProvider session={session}>
+      <SessionProvider session={pageProps.session}>
         <Head>
           <title>TV Tracker</title>
         </Head>

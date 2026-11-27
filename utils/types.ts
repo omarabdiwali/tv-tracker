@@ -8,7 +8,8 @@ interface CustomSessionType extends Session {
     email?: string | null
     image?: string | null
     id?: string | null
-    googleId?: string | null
+    googleId?: string | null,
+    admin?: boolean | null
   },
 }
 

@@ -4,6 +4,11 @@ import { IUser } from "@/utils/types";
 import NextAuth, { AuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 
+const isAdminEmail = (email?: string | null) =>
+  !!email &&
+  !!process.env.ADMIN_EMAIL &&
+  email.toLowerCase() === process.env.ADMIN_EMAIL.toLowerCase();
+
 export const authOptions: AuthOptions = {
   providers: [
     GoogleProvider({
@@ -36,11 +41,13 @@ export const authOptions: AuthOptions = {
         token.userId = dbUser?._id.toString();
       }
       
+      token.admin = isAdminEmail(token.email);
       return token;
     },
     async session({ session, token } : { session: any, token: any }) {
       if (session.user) {
         session.user.id = token.userId;
+        session.user.admin = token.admin === true;
       }
       return session;
     },

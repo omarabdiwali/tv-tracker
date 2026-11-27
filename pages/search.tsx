@@ -1,14 +1,15 @@
 import Item from "@/components/Item";
+import { requireAuth } from "@/utils/requireAuth";
 import { ItemProps } from "@/utils/types";
-import { useSession } from "next-auth/react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
+export const getServerSideProps = requireAuth;
+
 export default function Search() {
   const router = useRouter();
   const { q: query } = router.query;
-  const { data: _, status } = useSession();
 
   const [shows, setShows] = useState<ItemProps[] | null>(null);
   const [movies, setMovies] = useState<ItemProps[] | null>(null);
@@ -16,12 +17,6 @@ export default function Search() {
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
-    if (status == "loading") return;
-    if (status == 'unauthenticated') {
-      router.push('/');
-      return;
-    }
-
     if (query) {
       setSearchQuery(query as string);
       setMovies(null);
@@ -31,13 +26,15 @@ export default function Search() {
       fetchTvSearch(query as string);
       fetchMovieSearch(query as string);
     }
-  }, [query, status])
+  }, [query])
 
   const fetchTvSearch = async (queryString: string) => {
     fetch(`/api/show/search?q=${queryString}`)
       .then(res => res.json()).then(data => {
         if (data.success) {
           setShows(data.shows);
+        } else if (data.message == 'Unauthenticated user.') {
+          router.replace('/');
         } else {
           setError(data.message);
           setShows([]);
@@ -54,6 +51,8 @@ export default function Search() {
       .then(res => res.json()).then(data => {
         if (data.success) {
           setMovies(data.movies);
+        } else if (data.message == 'Unauthenticated user.') {
+          router.replace('/');
         } else {
           setError(data.message);
           setMovies([]);
@@ -83,8 +82,6 @@ export default function Search() {
       </div>
     )
   }
-
-  if (status != 'authenticated') return null;
 
   if (shows == null && movies == null) {
     return (

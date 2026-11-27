@@ -1,28 +1,46 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/router";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { IoIosFilm, IoIosHome, IoIosTv } from "react-icons/io";
+import { IoIosFilm, IoIosHome, IoIosSettings, IoIosTv } from "react-icons/io";
 import { BiSolidCameraMovie } from "react-icons/bi";
 import { FaMagnifyingGlass } from "react-icons/fa6";
 import { IoLogOut } from "react-icons/io5";
 
+const navItemClass = "flex items-center justify-center p-2 sm:p-3 bg-[var(--input-bg)] rounded-lg transition-colors flex-shrink-0";
+
+function NavItem({ href, title, active, onClick, children }: {
+  href: string;
+  title: string;
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  if (active) {
+    return (
+      <span title={title} aria-current="page" className={`${navItemClass} opacity-60`}>
+        {children}
+      </span>
+    );
+  }
+
+  return (
+    <Link href={href} title={title} onClick={onClick} className={`${navItemClass} hover:bg-slate-800`}>
+      {children}
+    </Link>
+  );
+}
+
 export function Header() {
-  const { data: _, status } = useSession();
+  const { data: session, status } = useSession();
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    if (!router.isReady) return;
-    setPage(router.pathname)
-  }, [router.isReady, router.pathname])
+  const page = router.pathname;
+  const isAdmin = (session?.user as { admin?: boolean } | undefined)?.admin === true;
 
-  const handleSignOut = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-    e.preventDefault();
-    signOut();
-  }
+  const handleSignOut = () => signOut({ callbackUrl: '/' });
 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -41,54 +59,34 @@ export function Header() {
 
   return (
     <header className="px-0 py-3 mx-4">
-      {status === "authenticated" && (
-        <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
-          <div className="flex flex-wrap gap-2 justify-center sm:justify-center">
-            <Link href={'/'} onClick={eraseSearch}>
-              <button
-                title={"Home"}
-                disabled={page == '/'}
-                className={`p-2 sm:p-3 ${page != '/' ? 'cursor-pointer hover:bg-slate-800' : 'opacity-60'} bg-[var(--input-bg)] rounded-lg transition-colors flex-shrink-0`}
-              >
-                <IoIosHome size={20} />
-              </button>
-            </Link>
-            <Link href={'/movies'} onClick={eraseSearch}>
-              <button
-                title={"Saved Movies"}
-                disabled={page == '/movies'}
-                className={`p-2 sm:p-3 ${page != '/movies' ? 'cursor-pointer hover:bg-slate-800' : 'opacity-60'} bg-[var(--input-bg)] rounded-lg transition-colors flex-shrink-0`}
-              >
-                <BiSolidCameraMovie size={20} />
-              </button>
-            </Link>
-            <Link href={'/shows'} onClick={eraseSearch}>
-              <button
-                title={"Saved Shows"}
-                disabled={page == '/shows'}
-                className={`p-2 sm:p-3 ${page != '/shows' ? 'cursor-pointer hover:bg-slate-800' : 'opacity-60'} bg-[var(--input-bg)] rounded-lg transition-colors flex-shrink-0`}
-              >
-                <IoIosTv size={20} />
-              </button>
-            </Link>
-            <Link href={'/playing'} onClick={eraseSearch}>
-              <button
-                title={"Now Playing"}
-                disabled={page == '/playing'}
-                className={`p-2 sm:p-3 ${page != '/playing' ? 'cursor-pointer hover:bg-slate-800' : 'opacity-60'} bg-[var(--input-bg)] rounded-lg transition-colors flex-shrink-0`}
-              >
-                <IoIosFilm size={20} />
-              </button>
-            </Link>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              title="Sign Out"
-              className="block sm:hidden p-2 sm:p-3 cursor-pointer bg-mist-800 hover:bg-mist-700 rounded-lg transition-colors flex-shrink-0"
-            >
-              <IoLogOut size={20} />
-            </button>
-          </div>
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+        <div className="flex flex-wrap gap-2 justify-center sm:justify-center">
+          <NavItem href="/" title="Home" active={page == '/'} onClick={eraseSearch}>
+            <IoIosHome size={20} />
+          </NavItem>
+          <NavItem href="/movies" title="Saved Movies" active={page == '/movies'} onClick={eraseSearch}>
+            <BiSolidCameraMovie size={20} />
+          </NavItem>
+          <NavItem href="/shows" title="Saved Shows" active={page == '/shows'} onClick={eraseSearch}>
+            <IoIosTv size={20} />
+          </NavItem>
+          <NavItem href="/playing" title="Now Playing" active={page == '/playing'} onClick={eraseSearch}>
+            <IoIosFilm size={20} />
+          </NavItem>
+          {isAdmin && (
+            <NavItem href="/admin" title="Admin" active={page == '/admin'} onClick={eraseSearch}>
+              <IoIosSettings size={20} />
+            </NavItem>
+          )}
+          <button
+            type="button"
+            onClick={handleSignOut}
+            title="Sign Out"
+            className="block sm:hidden p-2 sm:p-3 cursor-pointer bg-mist-800 hover:bg-mist-700 rounded-lg transition-colors flex-shrink-0"
+          >
+            <IoLogOut size={20} />
+          </button>
+        </div>
 
         <form onSubmit={handleSubmit} className="flex flex-1 w-full sm:w-auto min-w-0 gap-2">
           <input
@@ -114,7 +112,7 @@ export function Header() {
         >
           <IoLogOut size={20} />
         </button>
-      </div>)}
+      </div>
     </header>
   );
 }

@@ -1,11 +1,13 @@
 import { AlphaLayout, DateLayout, groupByDate, groupByRatings, groupByStatus, RatingsLayout, sortByAlpha, StatusLayout } from "@/components/ShowsLayouts";
+import { requireAuth } from "@/utils/requireAuth";
 import { ShowWatchlist } from "@/utils/types";
-import { useSession } from "next-auth/react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 import { FaSortAlphaDown, FaStar } from "react-icons/fa";
 import { IoIosCalendar, IoIosEye } from "react-icons/io";
+
+export const getServerSideProps = requireAuth;
 
 const sortButtonClass = "cursor-pointer disabled:cursor-default disabled:opacity-40";
 
@@ -19,7 +21,7 @@ function Title() {
 
 export default function Shows() {
   const router = useRouter();
-  const { data: _, status } = useSession();
+  
   const [shows, setShows] = useState<ShowWatchlist[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -54,13 +56,8 @@ export default function Shows() {
   }, [router.isReady])
 
   useEffect(() => {
-    if (status == 'loading') return;
-    if (status == 'unauthenticated') {
-      router.push('/');
-      return;
-    }
     fetchSavedShows();
-  }, [status])
+  }, [])
 
   const hasAnyEpisode = (show: ShowWatchlist) => show.nextEpisode || show.lastEpisode;
 
@@ -97,6 +94,8 @@ export default function Shows() {
       if (data.success) {
         const sorted = data.shows.sort(sortShows);
         setShows(sorted);
+      } else if (data.message == 'Unauthenticated user.') {
+        router.replace('/');
       } else {
         setError(data.message);
       }
@@ -133,7 +132,6 @@ export default function Shows() {
     }
   }
 
-  if (status != 'authenticated') return null;
 
   if (error) {
     return (
@@ -176,7 +174,6 @@ export default function Shows() {
             Watched
           </button>
         </div>
-        {/* <h2 className="text-2xl font-bold text-gray-100 flex-1">Saved Shows</h2> */}
         <div className="flex items-center gap-2">
           <div>Sort By:</div>
           <button onClick={() => handleSort('alpha')} disabled={sortBy == 'alpha'} title='Alphabetically' className={sortButtonClass}><FaSortAlphaDown size={20} /></button>

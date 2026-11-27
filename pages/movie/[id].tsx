@@ -1,13 +1,14 @@
 import MovieDetails from "@/components/MovieDetails";
+import { requireAuth } from "@/utils/requireAuth";
 import { MovieProps } from "@/utils/types";
-import { useSession } from "next-auth/react";
 import Error from "next/error";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
+export const getServerSideProps = requireAuth;
+
 export default function Details() {
-  const { data: _, status } = useSession();
   const router = useRouter();
   const { id } = router.query;
 
@@ -30,7 +31,7 @@ export default function Details() {
         setMovie(data.movie);
       } else {
         if (data.message == 'Unauthenticated user.') {
-          router.push('/');
+          router.replace('/');
           return;
         }
         setError(data.message);
@@ -50,8 +51,6 @@ export default function Details() {
       </Head>
     )
   }
-
-  if (status != 'authenticated') return null;
 
   if (loading) {
     return (

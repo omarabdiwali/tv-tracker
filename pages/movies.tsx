@@ -1,11 +1,13 @@
 import Item from "@/components/Item";
+import { requireAuth } from "@/utils/requireAuth";
 import { MovieWatchlist } from "@/utils/types";
-import { useSession } from "next-auth/react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { Dispatch, Fragment, SetStateAction, useEffect, useMemo, useState } from "react";
 import { FaSortAlphaDown, FaStar } from "react-icons/fa";
 import { IoIosCalendar } from "react-icons/io";
+
+export const getServerSideProps = requireAuth;
 
 const ratingsSections = [
   { key: 10, label: '★★★★★' },
@@ -70,7 +72,6 @@ function Title() {
 
 export default function Movies() {
   const router = useRouter();
-  const { data: _, status } = useSession();
   const [movies, setMovies] = useState<MovieWatchlist[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -101,13 +102,8 @@ export default function Movies() {
   }, [router.isReady])
 
   useEffect(() => {
-    if (status == 'loading') return;
-    if (status == 'unauthenticated') {
-      router.push('/');
-      return;
-    }
     fetchSavedMovies();
-  }, [status])
+  }, [])
 
   const sortMovies = (a: MovieWatchlist, b: MovieWatchlist) => {
     if (!a.releaseDate && !b.releaseDate) return 0;
@@ -128,6 +124,8 @@ export default function Movies() {
       if (data.success) {
         const sorted = data.movies.sort(sortMovies);
         setMovies(sorted);
+      } else if (data.message == 'Unauthenticated user.') {
+        router.replace('/');
       } else {
         setError(data.message);
       }
@@ -163,8 +161,6 @@ export default function Movies() {
       router.replace(`/movies?filter=${filterVal}`, undefined, { shallow: true });
     }
   }
-
-  if (status != 'authenticated') return null;
 
   if (error) {
     return (
