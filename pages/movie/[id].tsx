@@ -1,18 +1,15 @@
 import MovieDetails from "@/components/MovieDetails";
-import { requireAuth } from "@/utils/requireAuth";
 import { MovieProps } from "@/utils/types";
 import Error from "next/error";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
-export const getServerSideProps = requireAuth;
-
 export default function Details() {
   const router = useRouter();
   const { id } = router.query;
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [movie, setMovie] = useState<MovieProps | null>(null);
 

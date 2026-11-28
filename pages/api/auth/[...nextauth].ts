@@ -1,6 +1,4 @@
-import Users from "@/models/Users";
-import dbConnect from "@/utils/dbConnect";
-import { IUser } from "@/utils/types";
+import type { IUser } from "@/utils/types";
 import NextAuth, { AuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 
@@ -27,6 +25,11 @@ export const authOptions: AuthOptions = {
   callbacks: {
     async jwt({ token, user, account }) {
       if (account && account.providerAccountId) {
+        const [{ default: dbConnect }, { default: Users }] = await Promise.all([
+          import("@/utils/dbConnect"),
+          import("@/models/Users"),
+        ]);
+
         await dbConnect();
         const incomingEmail = user?.email || token?.email;
         let dbUser: IUser | null = await Users.findOne({ googleId: account.providerAccountId });

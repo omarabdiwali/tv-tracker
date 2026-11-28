@@ -1,5 +1,4 @@
 import { AlphaLayout, DateLayout, groupByDate, groupByRatings, groupByStatus, RatingsLayout, sortByAlpha, StatusLayout } from "@/components/ShowsLayouts";
-import { requireAuth } from "@/utils/requireAuth";
 import { ShowWatchlist } from "@/utils/types";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -7,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { FaSortAlphaDown, FaStar } from "react-icons/fa";
 import { IoIosCalendar, IoIosEye } from "react-icons/io";
 
-export const getServerSideProps = requireAuth;
 
 const sortButtonClass = "cursor-pointer disabled:cursor-default disabled:opacity-40";
 

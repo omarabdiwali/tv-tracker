@@ -1,11 +1,8 @@
 import Item from "@/components/Item";
-import { requireAuth } from "@/utils/requireAuth";
 import { ItemProps } from "@/utils/types";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-
-export const getServerSideProps = requireAuth;
 
 function Title() {
   return (

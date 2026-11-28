@@ -1,12 +1,9 @@
 import Item from "@/components/Item";
 import LandingPage from "@/components/LandingPage";
-import { optionalAuth } from "@/utils/requireAuth";
 import { ItemProps } from "@/utils/types";
 import { signOut, useSession } from "next-auth/react";
 import Head from "next/head";
 import { useEffect, useState } from "react";
-
-export const getServerSideProps = optionalAuth;
 
 function Title() {
   return (

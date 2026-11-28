@@ -1,12 +1,9 @@
 import ShowDetails from "@/components/ShowDetails";
-import { requireAuth } from "@/utils/requireAuth";
 import { ShowProps } from "@/utils/types";
 import Error from "next/error";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-
-export const getServerSideProps = requireAuth;
 
 export default function Details() {
   const router = useRouter();

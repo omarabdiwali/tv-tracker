@@ -1,13 +1,10 @@
 import Item from "@/components/Item";
-import { requireAuth } from "@/utils/requireAuth";
 import { MovieWatchlist } from "@/utils/types";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { Dispatch, Fragment, SetStateAction, useEffect, useMemo, useState } from "react";
 import { FaSortAlphaDown, FaStar } from "react-icons/fa";
 import { IoIosCalendar } from "react-icons/io";
-
-export const getServerSideProps = requireAuth;
 
 const ratingsSections = [
   { key: 10, label: '★★★★★' },
