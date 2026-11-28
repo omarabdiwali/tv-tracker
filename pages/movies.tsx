@@ -201,7 +201,6 @@ export default function Movies() {
             Watched
           </button>
         </div>
-        {/* <h2 className="text-2xl font-bold text-gray-100 flex-1">Saved Movies</h2> */}
         <div className="flex items-center gap-2">
           <div>Sort By:</div>
           <button onClick={() => handleSort('alpha')} disabled={sortBy == 'alpha'} title='Alphabetically' className={sortButtonClass}><FaSortAlphaDown size={20} /></button>

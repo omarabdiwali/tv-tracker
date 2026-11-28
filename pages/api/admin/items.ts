@@ -8,7 +8,10 @@ import Show from "@/models/Show";
 
 type Kind = "all" | "movie" | "show";
 
-const PROJECTION = { id: 1, title: 1, image: 1, imageSmall: 1, imdbId: 1, releaseDate: 1 };
+const PROJECTION = {
+  id: 1, title: 1, image: 1, imageSmall: 1, imdbId: 1, releaseDate: 1,
+  homepage: 1, createdAt: 1, updatedAt: 1, nextUpdatedAt: 1,
+};
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

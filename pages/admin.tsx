@@ -18,13 +18,37 @@ interface AdminItem {
   image: string;
   imageSmall?: string;
   imdbId?: string;
+  homepage?: string;
   releaseDate?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  nextUpdatedAt?: string;
   type: ItemType;
 }
 
-type EditableFields = { title: string; imdbId: string; image: string; imageSmall: string };
+type EditableFields = {
+  title: string;
+  imdbId: string;
+  homepage: string;
+  image: string;
+  imageSmall: string;
+  updatedAt: string;
+  nextUpdatedAt: string;
+};
+
+type UpdatePayload = {
+  title?: string;
+  imdbId?: string;
+  homepage?: string;
+  image?: string;
+  imageSmall?: string;
+  updatedAt?: string;
+  nextUpdatedAt?: string;
+};
 
 const IMDB_RE = /^tt\d{7,8}$/;
+const URL_RE = /^https?:\/\/\S+$/i;
+const MIN_YEAR = 1900;
 const keyOf = (i: Pick<AdminItem, 'id' | 'type'>) => `${i.type}:${i.id}`;
 
 const formatDate = (dateStr?: string) => {
@@ -35,7 +59,96 @@ const formatDate = (dateStr?: string) => {
     : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 };
 
-async function postUpdate(item: AdminItem, data: Partial<EditableFields>): Promise<AdminItem> {
+const formatDateTime = (dateStr?: string) => {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  return isNaN(d.getTime())
+    ? dateStr
+    : d.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const toLocalInput = (iso?: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+
+const fromLocalInput = (value: string) => new Date(value).toISOString();
+
+const isAtLeast1900 = (localValue: string) => {
+  const trimmed = localValue.trim();
+  if (!trimmed) return true;
+  const yearMatch = /^(\d{4})-/.exec(trimmed);
+  if (yearMatch) {
+    return Number(yearMatch[1]) >= MIN_YEAR;
+  }
+  const d = new Date(trimmed);
+  return !isNaN(d.getTime()) && d.getFullYear() >= MIN_YEAR;
+};
+
+const DateTimeField = ({
+  label,
+  value,
+  onChange,
+  invalid = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (nextLocal: string) => void;
+  invalid?: boolean;
+}) => {
+  const [datePart = '', timePart = ''] = value ? value.split('T') : [];
+  const timeValue = timePart ? timePart.slice(0, 8) : '';
+
+  const update = (nextDate: string, nextTime: string) => {
+    if (!nextDate && !nextTime) {
+      onChange('');
+      return;
+    }
+    const d = nextDate || datePart || toLocalInput(new Date().toISOString()).slice(0, 10);
+    const t = nextTime || timeValue || '00:00:00';
+    const normalizedTime = t.length === 5 ? `${t}:00` : t;
+    onChange(`${d}T${normalizedTime}`);
+  };
+
+  const controlClass = `rounded-md border bg-black/30 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 [color-scheme:dark] ${
+    invalid
+      ? 'border-red-700 focus:border-red-600 focus:ring-red-600'
+      : 'border-white/20 focus:border-white/40 focus:ring-white/30'
+  }`;
+
+  return (
+    <div className="block">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className="text-sm opacity-80">{label}</span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="date"
+          min="1900-01-01"
+          value={datePart}
+          onChange={e => update(e.target.value, timeValue)}
+          aria-label={`${label} date`}
+          className={`${controlClass} min-w-[150px] flex-1`}
+        />
+        <input
+          type="time"
+          step="1"
+          value={timeValue}
+          onChange={e => update(datePart, e.target.value)}
+          aria-label={`${label} time`}
+          className={`${controlClass} min-w-[140px]`}
+        />
+      </div>
+    </div>
+  );
+};
+
+async function postUpdate(item: AdminItem, data: UpdatePayload): Promise<AdminItem> {
   const res = await fetch('/api/admin/update', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -84,11 +197,15 @@ const EditModal = ({
   onSaved: (updated: AdminItem) => void;
   onDeleted: (deleted: AdminItem) => void;
 }) => {
+  const isShow = item.type === 'show';
   const initial: EditableFields = {
     title: item.title || '',
     imdbId: item.imdbId || '',
+    homepage: item.homepage || '',
     image: item.image || '',
     imageSmall: item.imageSmall || '',
+    updatedAt: toLocalInput(item.updatedAt),
+    nextUpdatedAt: toLocalInput(item.nextUpdatedAt),
   };
   const [form, setForm] = useState<EditableFields>(initial);
   const [saving, setSaving] = useState(false);
@@ -119,22 +236,49 @@ const EditModal = ({
   const set = (k: keyof EditableFields) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm(f => ({ ...f, [k]: e.target.value }));
 
-  const changed = (Object.keys(initial) as (keyof EditableFields)[]).filter(
-    k => form[k].trim() !== initial[k]
-  );
+  const setValue = (k: keyof EditableFields) => (val: string) =>
+    setForm(f => ({ ...f, [k]: val }));
+
+  const changed = (Object.keys(initial) as (keyof EditableFields)[]).filter(k => {
+    const v = form[k].trim();
+    if ((k === 'updatedAt' || k === 'nextUpdatedAt') && v === '') return false;
+    return v !== initial[k];
+  });
   const imdbInvalid = form.imdbId.trim() !== '' && !IMDB_RE.test(form.imdbId.trim());
+  const homepageInvalid = form.homepage.trim() !== '' && !URL_RE.test(form.homepage.trim());
+  const updatedAtInvalid = form.updatedAt.trim() !== '' && !isAtLeast1900(form.updatedAt);
+  const nextUpdatedAtInvalid = isShow && form.nextUpdatedAt.trim() !== '' && !isAtLeast1900(form.nextUpdatedAt);
   const titleEmpty = form.title.trim() === '';
   const imageEmpty = form.image.trim() === '';
-  const canSave = changed.length > 0 && !imdbInvalid && !titleEmpty && !imageEmpty && !saving;
+  const tmdbBase = 'https://www.themoviedb.org/movie';
+  const tvMazeBase = 'https://tvmaze.com/shows';
+  const canSave =
+    changed.length > 0 &&
+    !imdbInvalid &&
+    !homepageInvalid &&
+    !updatedAtInvalid &&
+    !nextUpdatedAtInvalid &&
+    !titleEmpty &&
+    !imageEmpty &&
+    !saving;
 
   const save = async () => {
     if (!canSave) return;
     setSaving(true);
     try {
-      const data: Partial<EditableFields> = {};
+      const data: UpdatePayload = {};
       changed.forEach(k => {
-        if (k === 'imdbId' && form.imdbId.trim() === '') return;
-        data[k] = form[k].trim();
+        const v = form[k].trim();
+        if (k === 'imdbId' && v === '') return;
+        if (k === 'updatedAt') {
+          if (!isAtLeast1900(v)) return;
+          data.updatedAt = fromLocalInput(v);
+        } else if (k === 'nextUpdatedAt') {
+          if (!isAtLeast1900(v)) return;
+          data.nextUpdatedAt = fromLocalInput(v);
+        } else {
+          data[k] = v;
+        }
       });
       if (Object.keys(data).length === 0) {
         enqueueSnackbar("IMDb ID can't be cleared here. Enter a valid ID or cancel.", { variant: 'error' });
@@ -151,9 +295,11 @@ const EditModal = ({
   };
 
   const fieldClass = (invalid = false) =>
-    `w-full rounded-md border bg-black/30 px-3 py-2 text-sm placeholder-white/30 focus:outline-none focus:ring-2 ${
+    `w-full rounded-md border bg-black/30 px-3 py-2 text-sm placeholder-white/30 focus:outline-none focus:ring-2 [color-scheme:dark] ${
       invalid ? 'border-red-700 focus:ring-red-600' : 'border-white/20 focus:ring-white/40'
     }`;
+
+  const smallButton = 'enabled:cursor-pointer text-xs underline opacity-70 hover:opacity-100';
 
   return (
     <div
@@ -163,7 +309,35 @@ const EditModal = ({
       aria-modal="true"
       aria-label={`Edit ${item.title}`}
     >
-      <div className="flex max-h-[95vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-neutral-900 text-white shadow-2xl sm:rounded-2xl">
+      <style jsx>{`
+        .modal-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+          scrollbar-gutter: stable;
+        }
+        .modal-scroll::-webkit-scrollbar {
+          width: 8px;
+          height: 8px;
+        }
+        .modal-scroll::-webkit-scrollbar-track {
+          background: transparent;
+          margin: 6px 0;
+        }
+        .modal-scroll::-webkit-scrollbar-thumb {
+          background-color: rgba(255, 255, 255, 0.18);
+          border: 2px solid transparent;
+          background-clip: content-box;
+          border-radius: 9999px;
+        }
+        .modal-scroll::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(255, 255, 255, 0.34);
+        }
+        .modal-scroll::-webkit-scrollbar-corner {
+          background: transparent;
+        }
+      `}</style>
+
+      <div className="flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-neutral-900 text-white shadow-2xl sm:rounded-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-semibold capitalize">Edit {item.type}</h2>
@@ -172,6 +346,10 @@ const EditModal = ({
               <Link href={`/${item.type}/${item.id}`} className="capitalize underline opacity-80 hover:opacity-100" target="_blank">
                 {item.type} Details
               </Link>
+              {' '}·{' '}
+              <Link href={`${isShow ? tvMazeBase : tmdbBase}/${item.id}`} className="capitalize underline opacity-80 hover:opacity-100" target="_blank">
+                {isShow ? 'TVMaze' : 'TMDB'}
+              </Link>
             </p>
           </div>
           <button onClick={onClose} disabled={busy} className="enabled:cursor-pointer rounded p-1 opacity-70 hover:bg-white/10 hover:opacity-100" aria-label="Close">
@@ -179,9 +357,8 @@ const EditModal = ({
           </button>
         </div>
 
-        <div className="grid flex-1 gap-6 overflow-y-auto p-5 sm:grid-cols-[200px_1fr]">
-          {/* Previews */}
-          <div className="flex gap-4 sm:flex-col">
+        <div className="modal-scroll grid flex-1 gap-6 overflow-y-auto p-5 sm:grid-cols-[200px_1fr]">
+          <div className="flex gap-4 sm:flex-col sm:self-start">
             <div className="flex-1 sm:flex-none">
               <p className="mb-1 text-xs opacity-60">image</p>
               <Poster src={form.image.trim()} alt="Large preview" className="aspect-[2/3] w-full rounded-lg border border-white/10" />
@@ -192,7 +369,6 @@ const EditModal = ({
             </div>
           </div>
 
-          {/* Fields */}
           <div className="space-y-4">
             <label className="block">
               <span className="mb-1 block text-sm opacity-80">Title</span>
@@ -223,21 +399,82 @@ const EditModal = ({
             </label>
 
             <label className="block">
+              <span className="mb-1 block text-sm opacity-80">Homepage</span>
+              <input
+                value={form.homepage}
+                onChange={set('homepage')}
+                placeholder="https://..."
+                className={fieldClass(homepageInvalid)}
+                spellCheck={false}
+              />
+              {homepageInvalid && <span className="mt-1 block text-xs text-red-400">Must start with http:// or https://. Leave empty to remove.</span>}
+            </label>
+
+            <label className="block">
               <span className="mb-1 block text-sm opacity-80">Image URL</span>
               <input value={form.image} onChange={set('image')} placeholder="https://..." className={fieldClass(imageEmpty)} spellCheck={false} />
             </label>
 
             <label className="block">
-              <span className="mb-1 block text-sm opacity-80">Small image URL</span>
+              <span className="mb-1 block text-sm opacity-80">Small Image URL</span>
               <input value={form.imageSmall} onChange={set('imageSmall')} placeholder="https://..." className={fieldClass()} spellCheck={false} />
               <button
                 type="button"
                 onClick={() => setForm(f => ({ ...f, imageSmall: f.image }))}
-                className="enabled:cursor-pointer mt-1 text-xs underline opacity-70 hover:opacity-100"
+                className={`${smallButton} mt-1`}
               >
                 Copy from Image URL
               </button>
             </label>
+
+            <div className="space-y-4 border-t border-white/10 pt-4">
+              <div>
+                <span className="mb-1 block text-sm opacity-80">Created</span>
+                <p className="text-sm opacity-70">{formatDateTime(item.createdAt)}</p>
+              </div>
+
+              <div>
+                <DateTimeField
+                  label="Updated"
+                  value={form.updatedAt}
+                  onChange={setValue('updatedAt')}
+                  invalid={updatedAtInvalid}
+                />
+                {updatedAtInvalid && (
+                  <span className="mt-1 block text-xs text-red-400">Invalid timestamp.</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setForm(f => ({ ...f, updatedAt: toLocalInput(new Date().toISOString()) }))}
+                  className={`${smallButton} mt-1.5`}
+                >
+                  Set to now
+                </button>
+              </div>
+
+              {isShow && (
+                <div>
+                  <DateTimeField
+                    label="Next Update"
+                    value={form.nextUpdatedAt}
+                    onChange={setValue('nextUpdatedAt')}
+                    invalid={nextUpdatedAtInvalid}
+                  />
+                  {nextUpdatedAtInvalid && (
+                    <span className="mt-1 block text-xs text-red-400">Invalid timestamp.</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setForm(f => ({ ...f, nextUpdatedAt: toLocalInput(new Date().toISOString()) }))}
+                    className={`${smallButton} mt-1.5`}
+                  >
+                    Set to now
+                  </button>
+                </div>
+              )}
+
+              <p className="text-xs opacity-50">Times are shown in your local timezone and saved as UTC. An empty date is left unchanged, and saving other fields does not change the updated timestamp.</p>
+            </div>
           </div>
         </div>
 
@@ -595,7 +832,7 @@ const AdminPage = () => {
               {query.trim().length < 2 && (
                 <div className="py-16 text-center opacity-60">
                   <p className="text-lg">Find a movie or show to edit</p>
-                  <p className="mt-1 text-sm">Type at least two characters. You can change the title, IMDb ID and both images.</p>
+                  <p className="mt-1 text-sm">Type at least two characters. You can change the title, IMDb ID, homepage, images and timestamps.</p>
                 </div>
               )}
 
