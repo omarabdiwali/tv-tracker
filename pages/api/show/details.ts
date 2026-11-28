@@ -93,7 +93,7 @@ const verifyRequiredKeys = (info: any) => {
   return hasValue(id) && hasValue(image) && hasValue(title);
 }
 
-const queryTVMaze = async (showId: string, prevImdbId?: string) => {
+const queryTVMaze = async (showId: string, prevImg: string, prevImgSmall: string, prevImdbId?: string) => {
   const url = `https://api.tvmaze.com/shows/${showId}?embed[]=episodes&embed[]=seasons`;
 
   return fetch(url).then(res => res.json()).then(async (data) => {
@@ -119,8 +119,8 @@ const queryTVMaze = async (showId: string, prevImdbId?: string) => {
     const seasonEpisodeCount = countNumberOfEpisodes(seasons);
     
     const episodeCount = seasonEpisodeCount.total;
-    const image = data.image?.original || data.image?.medium || DEFAULT_IMG;
-    const imageSmall = data.image?.medium;
+    const image = data.image?.original || data.image?.medium || prevImg;
+    const imageSmall = data.image?.medium || data.image?.original || prevImgSmall;
     const nextUpdatedAt = new Date();
 
     return {
@@ -158,7 +158,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const refreshTime = show ? show.status != 'Ended' ? 86400000 / 4 : 86400000 * 5 : 0;
 
   if (!show || !show.seasons || timeToRefresh(show.updatedAt, refreshTime)) {
-    const info = await queryTVMaze(id as string, show?.imdbId);
+    const prevImg = !show ? DEFAULT_IMG : show.image;
+    const prevImgSmall = !show ? DEFAULT_IMG : show.imageSmall;
+    const info = await queryTVMaze(id as string, prevImg, prevImgSmall, show?.imdbId);
     
     if (!verifyRequiredKeys(info)) {
       if (show) { showInfo = show; }
