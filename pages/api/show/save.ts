@@ -44,7 +44,7 @@ const queryTVMaze = async (showId: string, targetTitle: string) => {
     const voteCount = ratingInfo.votes;
     const status = data.status;
     const image = data.image?.original || data.image?.medium || DEFAULT_IMG;
-    const imageSmall = data.image?.medium;
+    const imageSmall = data.image?.medium || data.image?.original || DEFAULT_IMG;
 
     if (!hasValue(id) || !title || title != targetTitle || !image) return {};
     return {
