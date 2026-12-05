@@ -1,17 +1,23 @@
 import Item from "@/components/Item";
 import { ItemProps } from "@/utils/types";
+import { useSession } from "next-auth/react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
 export default function Search() {
   const router = useRouter();
+  const { status } = useSession();
   const { q: query } = router.query;
 
   const [shows, setShows] = useState<ItemProps[] | null>(null);
   const [movies, setMovies] = useState<ItemProps[] | null>(null);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (status == 'unauthenticated') router.replace('/');
+  }, [status])
 
   useEffect(() => {
     if (query) {
@@ -22,6 +28,8 @@ export default function Search() {
 
       fetchTvSearch(query as string);
       fetchMovieSearch(query as string);
+    } else {
+      router.replace('/');
     }
   }, [query])
 
@@ -64,7 +72,7 @@ export default function Search() {
   function Title() {
     return (
       <Head>
-        <title>{query ? `Search: ${query} | TV Tracker` : 'Search | TV Tracker'}</title>
+        <title>{query && status == 'authenticated' ? `Search: ${query} | TV Tracker` : 'TV Tracker'}</title>
       </Head>
     )
   }
@@ -80,7 +88,7 @@ export default function Search() {
     )
   }
 
-  if (shows == null && movies == null) {
+  if (status != 'authenticated' || (shows == null && movies == null)) {
     return (
       <>
         <Title />

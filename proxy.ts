@@ -8,5 +8,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/movies", "/shows", "/playing", "/search", "/movie/:path*", "/show/:path*"],
+  matcher: ["/movies", "/shows", "/playing", "/movie/:path*", "/show/:path*"],
 };
