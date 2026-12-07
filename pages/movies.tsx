@@ -35,7 +35,10 @@ function RatingsLayout({ groups, updateShows } :
       {ratingsSections.map(({ key, label }) => (
         groups[key]?.length && (
           <Fragment key={key}>
-            <h2 className={`text-xl mb-2 mx-4 font-bold ${label == 'Unrated' ? 'text-slate-400' : 'text-yellow-400'}`}>{label}</h2>
+            <div className="mb-2 mx-4 flex items-center gap-2">
+              <h2 className={`text-xl font-bold ${label == 'Unrated' ? 'text-slate-400' : 'text-yellow-400'}`}>{label}</h2>
+              <span className="text-xs text-slate-500">{groups[key].length}</span>
+            </div>
             <div className="grid items-stretch grid-cols-[repeat(auto-fill,_minmax(170px,_1fr))] gap-4 m-4">
               {groups[key].map((movie: MovieWatchlist) => (
                 <Item
