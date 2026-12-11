@@ -57,6 +57,9 @@ export const getIMDBRatings = async (id?: string) : Promise<IMDBData> => {
     const rating = imdbData ? imdbData.rating : undefined;
     const votes = imdbData ? imdbData.votes : undefined;
     return { rating, votes };
+  }).catch(err => {
+    console.error(err);
+    return { rating: undefined, votes: undefined }
   })
 }
 

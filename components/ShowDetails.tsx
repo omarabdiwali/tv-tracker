@@ -621,7 +621,7 @@ export default function ShowDetails({ show }: ShowDetailsProps) {
                   href={`https://www.imdb.com/title/${show.imdbId}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1 px-3 py-1 bg-yellow-500 hover:bg-yellow-600 text-white rounded-full text-sm font-medium transition-colors duration-200"
+                  className="flex items-center gap-1 px-3 py-1 bg-yellow-500 hover:bg-yellow-600 text-black rounded-full text-sm font-medium transition-colors duration-200"
                 >
                   <FaImdb />
                   IMDb

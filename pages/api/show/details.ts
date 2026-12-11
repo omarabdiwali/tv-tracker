@@ -102,7 +102,7 @@ const queryTVMaze = async (showId: string, prevImg: string, prevImgSmall: string
     const title = data.name;
     const genres = data.genres;
     const homepage = data.officialSite;
-    const imdbId = getCorrectImdbId(prevImdbId, data.externals?.imdb)
+    const imdbId = data.id == 91405 ? prevImdbId : getCorrectImdbId(prevImdbId, data.externals?.imdb);
     const imdbData = await getIMDBRatings(imdbId);
     const ratingInfo = correctRatingInfo(imdbData, data.rating?.average);
 
