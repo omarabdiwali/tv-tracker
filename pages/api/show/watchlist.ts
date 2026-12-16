@@ -203,6 +203,18 @@ const addCategory = async (userId: string, shows: IShow[], userShows: ObjType) =
         fetchInfo = !weekShows.fetchSuccess ? true : !lastUpdate ? false : lastUpdateTime < lastUpdate * 1000;
       }
 
+      // workaround, as now nextEpisode changes are not being shown in the TVMaze updates api hook
+      if (!fetchInfo && show.status != "Ended") {
+        const refresh = 86400000 / 4;
+        const currentTime = new Date().getTime();
+        const updatedAt = show.nextUpdatedAt ? show.nextUpdatedAt : new Date().getTime();
+        const needsRefresh = (currentTime - new Date(updatedAt).getTime()) >= refresh;
+        
+        if (needsRefresh && show.nextEpisode && !nextEpisodeInFuture(show.nextEpisode)) {
+          fetchInfo = true;
+        }
+      }
+
       if (fetchInfo) {
         const { success, status, title, lastEpisode, nextEpisode, image, imageSmall } = await getEpisodesAndImage(show.id, show.image, show.imageSmall);
         if (success) {
